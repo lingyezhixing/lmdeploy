@@ -99,12 +99,6 @@ class SubCliServe:
                             type=str,
                             default=None,
                             help='Exact hostnames allowed for HTTP(S) media URLs.')
-        parser.add_argument('--task',
-                            choices=['intern-decision'],
-                            default=None,
-                            help='Enable Intern-Decision scoring on the PyTorch backend. '
-                            'Resolve calibration from an explicit override, checkpoint metadata, '
-                            'or a known model path; otherwise fail startup.')
         parser.add_argument('--decision-temperature',
                             type=float,
                             default=None,
@@ -112,6 +106,7 @@ class SubCliServe:
                             'and overrides checkpoint metadata and known model-path calibration.')
         # common args
         ArgumentHelper.backend(parser)
+        ArgumentHelper.task(parser)
         ArgumentHelper.log_level(parser)
         ArgumentHelper.api_keys(parser)
         ArgumentHelper.ssl(parser)
@@ -246,8 +241,8 @@ class SubCliServe:
         if is_s3_model:
             configure_runai_streamer({} if args.model_loader_extra_config is None else args.model_loader_extra_config)
         backend = 'pytorch' if is_s3_model else args.backend
-        if args.task is not None:
-            # task protocols score through input logprobs, which only the PyTorch engine provides
+        if args.task == 'intern-decision':
+            # Intern-Decision scores through input logprobs, which only the PyTorch engine provides
             backend = 'pytorch'
         if backend != 'pytorch':
             # set auto backend mode
